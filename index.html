@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Split with friends</title>
+<meta name="description" content="Add what each person paid. See who owes whom.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffbd2e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffbd2e'/%3E%3Cpath d='M7 9h18v5H7zM7 18h11v5H7z' fill='%2324142b'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#221726);--ink:light-dark(#24142b,#f8effa);--soft:light-dark(#66566d,#c3b1c9);--line:light-dark(#e4dce7,#46344c);--fill:light-dark(#f6f1f7,#30213a);--band:#ffbd2e;--on:#24142b;--up:light-dark(#08705f,#5fd6bf);--down:light-dark(#c22740,#ff8c98)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Anek Latin',system-ui,sans-serif;overflow-x:clip}
+header,main{padding-inline:max(5vw,16px)}
+header{background:var(--band);color:var(--on);padding-block:20px 28px}
+header>*,main{max-width:1100px;margin-inline:auto}
+main{padding-block:28px 96px;box-sizing:content-box}
+h1{font-size:clamp(34px,6vw,50px);line-height:1.05;font-weight:700;margin:0;overflow-wrap:anywhere}
+h2{font-size:23px;line-height:1.2;font-weight:600;margin:0 0 10px}
+p{margin:0 0 12px;max-width:62ch}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:6px 16px;border:0;border-radius:10px;background:var(--fill);font-weight:600;cursor:pointer}
+button.go{background:var(--ink);color:var(--bg)}
+header button{background:#24142b1c}
+header button.go{background:#24142b;color:#fff}
+button.bare{background:none;padding-inline:0;text-decoration:underline;text-underline-offset:3px}
+button.bad{color:var(--down)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--up);outline-offset:2px}
+header :focus-visible{outline-color:#24142b}
+input,select,textarea{width:100%;min-height:46px;padding:9px 12px;border:1px solid var(--soft);border-radius:10px;background:var(--bg)}
+input[type=checkbox],input[type=radio]{width:22px;height:22px;min-height:0;accent-color:var(--up);flex:none;margin:0}
+label{display:block;font-weight:500}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--up)}.down{color:var(--down)}.soft{color:var(--soft)}
+.top{justify-content:space-between;margin-bottom:14px}
+.me{display:flex;gap:10px;align-items:center;margin-block:10px 18px;font-size:20px;flex-wrap:wrap}
+.me label{font-size:16px;display:flex;align-items:center;gap:8px}
+.me select{width:auto;max-width:180px;background:#fff6;border-color:#24142b80;color:#24142b}
+.me option{background:#fff;color:#24142b}
+ul{list-style:none;margin:0;padding:0}
+#groups button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:start;font-size:22px;padding:18px 0;background:none;border-radius:0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#groups small{font-size:15px;font-weight:400;color:var(--soft);flex:none}
+.cols{display:grid;gap:36px 56px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.cols{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.bal{display:grid;grid-template-columns:minmax(72px,1fr) minmax(0,2fr) auto;gap:12px;align-items:center;padding:9px 0}
+.bal b{overflow-wrap:anywhere;font-weight:600}
+.bal .num{text-align:end;min-width:92px;font-weight:600;line-height:1.2}
+.bal small{display:block;font-weight:400;font-size:14px}
+.track{position:relative;height:28px;background:linear-gradient(var(--soft),var(--soft)) center/2px 100% no-repeat,var(--fill);border-radius:4px}
+.track i{position:absolute;inset-block:4px;border-radius:3px}
+.pay{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.pay span{overflow-wrap:anywhere}
+.pay button{flex:none}
+#settle{margin-top:28px}
+#list button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;width:100%;text-align:start;background:none;border-radius:0;padding:12px 0;border-bottom:1px solid var(--line);font-weight:400}
+#list b{font-weight:600;overflow-wrap:anywhere}
+#list small{font-size:15px;color:var(--soft);overflow-wrap:anywhere}
+#list .num,#list small:last-child{text-align:end}
+#find{margin-bottom:6px}
+dialog{width:min(520px,100vw);max-width:none;max-height:min(92dvh,860px);margin:auto;padding:22px;border:0;border-radius:16px;background:var(--bg);color:var(--ink);overflow-y:auto}
+dialog::backdrop{background:#1a0d20b3}
+@media(max-width:600px){dialog{margin:auto 0 0;width:100vw;border-radius:16px 16px 0 0}}
+dialog form>*{margin-bottom:14px}
+dialog .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+fieldset{border:0;padding:0;margin:0}
+legend{font-weight:500;padding:0;margin-bottom:6px}
+.modes{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:8px}
+.modes label,.who label{display:flex;gap:10px;align-items:center;min-height:44px}
+.who li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;min-height:50px;border-bottom:1px solid var(--line)}
+.who li input:not([type=checkbox]){width:110px;text-align:end}
+.who label{overflow-wrap:anywhere}
+.end{justify-content:flex-end}.end .bad{margin-inline-end:auto}
+.err{color:var(--down);font-weight:500;margin:0}
+.err:empty{display:none}
+#toast{position:fixed;inset:auto 16px 20px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:12px;display:flex;gap:14px;align-items:center;min-height:52px}
+#toast button{background:none;color:inherit;text-decoration:underline;padding-inline:4px}
+#note{background:var(--fill);padding:12px 16px;border-radius:10px;margin:0 0 20px;max-width:none}
+</style>
+</head>
+<body>
+<header id="homeHead">
+  <h1>Split with friends</h1>
+  <p style="margin-block:8px 18px;font-size:19px">Add what each person paid. See who owes whom.</p>
+  <div><button class="go" id="newGroup">New group</button></div>
+</header>
+<header id="groupHead" hidden>
+  <div class="row top"><button id="back">All groups</button><div class="row"><button id="people">People</button><button id="setup">Settings</button></div></div>
+  <h1 id="gname"></h1>
+  <div class="me"><span id="standing"></span><label for="me">I am <select id="me"></select></label></div>
+  <div class="row"><button class="go" id="addExp">Add expense</button><button id="invite">Invite friends</button><button id="copy">Copy summary</button></div>
+</header>
+<main>
+  <p id="note" role="status">Loading…</p>
+  <section id="home">
+    <h2 id="groupsTitle" hidden>Groups</h2>
+    <ul id="groups"></ul>
+  </section>
+  <div class="cols" id="group" hidden>
+    <div>
+      <section><h2>Balances</h2><p id="spent" class="soft"></p><ul id="bals"></ul></section>
+      <section id="settle"><h2>Settle up</h2><ul id="pays"></ul><button class="bare" id="addPay">Record a different payment</button></section>
+    </div>
+    <section><h2>Expenses</h2><input id="find" type="search" placeholder="Search expenses" aria-label="Search expenses" hidden><ul id="list"></ul></section>
+  </div>
+</main>
+<dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="money.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(20)), b => 'abcdefghijklmnopqrstuvwxyz234567'[b & 31]).join('');
+const CUR = { INR: 'Indian rupee ₹', USD: 'US dollar $', EUR: 'Euro €', GBP: 'British pound £', AED: 'UAE dirham', SGD: 'Singapore dollar' };
+const today = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };
+const day = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s); return m ? new Date(+m[1], m[2] - 1, +m[3]).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: +m[1] === new Date().getFullYear() ? undefined : 'numeric' }) : ''; };
+const store = { get(k) { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+
+let db = null, live = null, gid = '', members = null, entries = null, subs = [], draft = null, saving = false, toastTimer, loadTimer;
+
+const group = () => live;
+
+/* The groups this device has opened. The groups themselves are online; this is only the list of links. */
+const known = () => { try { return JSON.parse(store.get('groups') || '[]').filter(g => /^[a-z0-9]{20}$/.test(g.id)); } catch { return []; } };
+const forget = id => store.set('groups', JSON.stringify(known().filter(g => g.id !== id)));
+function remember({ id, name, cur }) {
+  const list = known(), old = list.find(g => g.id === id);
+  if (old) Object.assign(old, { name, cur }); else list.unshift({ id, name, cur });
+  store.set('groups', JSON.stringify(list));
+}
+const name = id => members?.find(m => m.id === id)?.name || 'Someone';
+const cash = n => { const c = CUR[group()?.cur] ? group().cur : 'INR'; return new Intl.NumberFormat(c === 'INR' ? 'en-IN' : undefined, { style: 'currency', currency: c, minimumFractionDigits: n % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(n / 100); };
+const plain = n => n % 100 ? (n / 100).toFixed(2) : String(n / 100);
+const path = (kind, id) => db.doc(`groups/${gid}/${kind}/${id}`);
+
+/* ---------- messages ---------- */
+function note(t) { $('note').textContent = t; $('note').hidden = !t; }
+function toast(t, undo) {
+  clearTimeout(toastTimer);
+  $('toast').innerHTML = `<span>${esc(t)}</span>${undo ? '<button>Undo</button>' : ''}`;
+  if (undo) $('toast').querySelector('button').onclick = () => { $('toast').hidden = true; attempt(undo); };
+  $('toast').hidden = false;
+  toastTimer = setTimeout(() => $('toast').hidden = true, undo ? 9000 : 5000);
+}
+function why(e) {
+  if (e?.code === 'permission-denied') return 'The database refused that change. Check what you entered and try again.';
+  if (e?.code === 'resource-exhausted') return 'The free daily limit has been reached. Try again tomorrow.';
+  return 'That did not save. Check your connection and try again.';
+}
+async function attempt(fn) { try { await fn(); return true; } catch (e) { toast(why(e)); return false; } }
+
+/* ---------- drawing ---------- */
+function drawHome() {
+  const groups = known();
+  $('groupsTitle').hidden = !groups.length;
+  $('groups').innerHTML = groups.length
+    ? groups.map(g => `<li><button data-g="${esc(g.id)}"><span>${esc(g.name)}</span><small>${esc(g.cur)}</small></button></li>`).join('')
+    : '<li><h2>No groups yet</h2><p>Create one for a trip, a flat or a night out. If a friend already made one, open the link they sent you.</p></li>';
+}
+function drawGroup() {
+  const g = group();
+  if (!g || !members || !entries) return;
+  const bal = Money.balances(members.map(m => m.id), entries), me = store.get('me:' + gid), max = Math.max(1, ...Object.values(bal).map(Math.abs));
+  const spent = entries.filter(e => e.kind !== 'payment' && Money.valid(e)).reduce((a, e) => a + e.amount, 0);
+  $('gname').textContent = g.name;
+  $('spent').textContent = spent ? `${cash(spent)} spent in total` : 'Nothing spent yet.';
+  if (document.activeElement !== $('me')) {
+    $('me').innerHTML = '<option value="">choose your name</option>' + members.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
+    $('me').value = members.some(m => m.id === me) ? me : '';
+  }
+  const mine = members.some(m => m.id === me) ? bal[me] : null;
+  $('standing').innerHTML = mine === null ? '' : mine > 0 ? `You get back <b class="num">${esc(cash(mine))}</b>` : mine < 0 ? `You owe <b class="num">${esc(cash(-mine))}</b>` : 'You are settled up';
+  $('bals').innerHTML = Object.keys(bal).map(id => {
+    const n = bal[id], w = Math.abs(n) / max * 50;
+    return `<li class="bal"><b>${esc(name(id))}</b><div class="track" aria-hidden="true">${n ? `<i style="width:${w}%;${n > 0 ? 'left:50%;background:var(--up)' : 'right:50%;background:var(--down)'}"></i>` : ''}</div><span class="num ${n > 0 ? 'up' : n < 0 ? 'down' : 'soft'}">${n ? `<small>${n > 0 ? 'gets back' : 'owes'}</small>${esc(cash(Math.abs(n)))}` : 'settled'}</span></li>`;
+  }).join('') || '<li class="soft">Add people to start splitting.</li>';
+  const pays = Money.settle(bal);
+  $('pays').innerHTML = pays.map(p => `<li class="pay"><span>${esc(name(p.from))} pays ${esc(name(p.to))} <b class="num">${esc(cash(p.amount))}</b></span><button data-from="${esc(p.from)}" data-to="${esc(p.to)}" data-n="${p.amount}">Mark paid</button></li>`).join('') || `<li class="soft">${spent ? 'Everyone is settled up.' : 'Payments to make will show here.'}</li>`;
+  $('addPay').hidden = members.length < 2;
+  $('find').hidden = entries.length < 6 && !$('find').value;
+  drawList();
+}
+function drawList() {
+  const q = $('find').value.trim().toLowerCase();
+  const rows = entries.filter(Money.valid).map(e => {
+    const pay = e.kind === 'payment', to = Object.keys(e.parts), who = to.filter(id => e.parts[id] > 0);
+    return { e, title: pay ? `${name(e.payer)} paid ${name(to[0])}` : e.title, info: pay ? 'Payment' : `${name(e.payer)} paid, ${who.length === members.length ? 'split by everyone' : 'for ' + who.map(name).join(', ')}` };
+  }).filter(r => !q || (r.title + ' ' + r.info).toLowerCase().includes(q))
+    .sort((a, b) => String(b.e.date).localeCompare(String(a.e.date)) || (b.e.at || 0) - (a.e.at || 0));
+  $('list').innerHTML = rows.map(({ e, title, info }) => `<li><button data-e="${esc(e.id)}"><b>${esc(title)}</b><b class="num">${esc(cash(e.amount))}</b><small>${esc(info)}</small><small>${esc(day(e.date))}</small></button></li>`).join('')
+    || `<li class="soft">${q ? 'No expenses match that search.' : 'Add the first expense and the balances will fill in.'}</li>`;
+}
+
+/* ---------- data ---------- */
+const read = s => s.docs.map(d => ({ ...d.data(), id: d.id }));
+const slow = () => { clearTimeout(loadTimer); loadTimer = setTimeout(() => note('Still trying to reach the saved data. What you see may be out of date.'), 10000); };
+const lost = e => { clearTimeout(loadTimer); note(e?.code === 'permission-denied' ? 'This app isn’t allowed to read the database yet. The access rules need to be published in Firebase.' : 'The saved data can’t be reached. Reopen this page to try again.'); };
+function fresh(s) { if (!s.metadata.fromCache) { clearTimeout(loadTimer); note(''); } }
+
+function route() {
+  const next = /^#g-([a-z0-9]{20})$/.exec(location.hash)?.[1] || '';
+  subs.forEach(f => f()); subs = []; live = members = entries = null; gid = next; $('find').value = '';
+  clearTimeout(loadTimer); note('');
+  if (gid && db) {
+    note('Loading the group…'); slow();
+    const ready = s => { if (live && members && entries) { fresh(s); show(); } };
+    subs = [
+      db.doc('groups/' + gid).onSnapshot(s => {
+        if (s.exists()) { live = { ...s.data(), id: gid }; remember(live); ready(s); }
+        else if (!s.metadata.fromCache) { forget(gid); go(''); toast('That group no longer exists.'); }
+      }, lost),
+      db.collection(`groups/${gid}/members`).onSnapshot(s => { members = read(s).sort((a, b) => (a.at || 0) - (b.at || 0) || a.id.localeCompare(b.id)); ready(s); }, lost),
+      db.collection(`groups/${gid}/entries`).onSnapshot(s => { entries = read(s); ready(s); }, lost)
+    ];
+  }
+  show();
+}
+function show() {
+  $('home').hidden = $('homeHead').hidden = !!gid;
+  $('groupHead').hidden = $('group').hidden = !(live && members && entries);
+  drawHome(); drawGroup();
+}
+function go(id) { location.hash = id ? 'g-' + id : ''; scrollTo(0, 0); }
+
+/* ---------- sheets: the open form's values live in `draft` ---------- */
+const field = (k, label, extra = '') => `<label for="f-${k}">${label}<input id="f-${k}" data-k="${k}" value="${esc(draft[k])}" ${extra}></label>`;
+const choose = (k, label, opts) => `<label for="f-${k}">${label}<select id="f-${k}" data-k="${k}">${opts.map(([v, t]) => `<option value="${esc(v)}"${v === draft[k] ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+const people = () => members.map(m => [m.id, m.name]);
+const foot = (save, del) => `<p class="err" id="err" role="alert"></p><div class="row end">${del ? `<button type="button" class="bad" data-do="delete">${del}</button>` : ''}<button type="button" data-do="close">Cancel</button><button class="go">${save}</button></div>`;
+
+const sheets = {
+  group: {
+    html: () => `<h2 id="sheetTitle">New group</h2>${field('name', 'Group name', 'maxlength="60" placeholder="Goa trip" autocomplete="off"')}
+      <label for="f-names">People, one per line<textarea id="f-names" data-k="names" rows="5" placeholder="Asha&#10;Ravi&#10;Meena">${esc(draft.names)}</textarea></label>
+      ${choose('cur', 'Currency', Object.entries(CUR))}${foot('Create group')}`,
+    async save() {
+      const list = draft.names.split(/[\n,]/).map(s => s.trim().slice(0, 40)).filter(Boolean);
+      if (!draft.name.trim()) return 'Give the group a name.';
+      if (list.length < 2) return 'Add at least two people.';
+      if (new Set(list.map(s => s.toLowerCase())).size < list.length) return 'Two people have the same name. Add an initial to tell them apart.';
+      // people first, so the group never appears without them; fixed ids make a retry safe
+      for (const [i, n] of list.entries()) await db.doc(`groups/${draft.id}/members/p${i}`).set({ name: n, at: i });
+      await db.doc('groups/' + draft.id).set({ name: draft.name.trim(), cur: draft.cur, at: Date.now() });
+      remember({ id: draft.id, name: draft.name.trim(), cur: draft.cur });
+      go(draft.id);
+    }
+  },
+  settings: {
+    html: () => `<h2 id="sheetTitle">Group settings</h2>${field('name', 'Group name', 'maxlength="60" autocomplete="off"')}${choose('cur', 'Currency', Object.entries(CUR))}
+      <p class="soft">Changing the currency only changes the symbol. Amounts are not converted.</p>${foot('Save', draft.sure ? `Yes, delete ${entries.length} saved ${entries.length === 1 ? 'entry' : 'entries'}` : 'Delete group')}`,
+    async save() {
+      if (!draft.name.trim()) return 'Give the group a name.';
+      await db.doc('groups/' + gid).update({ name: draft.name.trim(), cur: draft.cur });
+    },
+    async remove() {
+      if (!draft.sure) { draft.sure = true; drawSheet(); $('err').textContent = 'This deletes the group for everyone and can’t be undone.'; return false; }
+      const id = gid, all = [...entries.map(e => 'entries/' + e.id), ...members.map(m => 'members/' + m.id)];
+      for (const p of all) await db.doc(`groups/${id}/${p}`).delete();
+      await db.doc('groups/' + id).delete(); forget(id); go(''); toast('Group deleted.');
+    }
+  },
+  people: {
+    html: () => `<h2 id="sheetTitle">People</h2><ul class="who">${members.map(m => `<li><input style="width:100%;text-align:start" id="n-${esc(m.id)}" data-map="names" data-id="${esc(m.id)}" value="${esc(draft.names[m.id] ?? m.name)}" maxlength="40" aria-label="Name">${entries.some(e => e.payer === m.id || e.parts?.[m.id] > 0) ? '<span class="soft">has expenses</span>' : `<button type="button" class="bad" data-drop="${esc(m.id)}">${draft.drop[m.id] ? 'Keep' : 'Remove'}</button>`}</li>`).join('')}</ul>
+      ${field('add', 'Add someone', 'maxlength="40" autocomplete="off" placeholder="Name"')}${foot('Save')}`,
+    async save() {
+      const keep = members.filter(m => !draft.drop[m.id]), now = keep.map(m => (draft.names[m.id] ?? m.name).trim()), add = draft.add.trim();
+      if (now.some(n => !n)) return 'Every person needs a name.';
+      const all = [...now, ...add ? [add] : []].map(s => s.toLowerCase());
+      if (new Set(all).size < all.length) return 'Two people have the same name. Add an initial to tell them apart.';
+      for (const m of members) if (draft.drop[m.id] && !entries.some(e => e.payer === m.id || e.parts?.[m.id] > 0)) await path('members', m.id).delete();
+      for (const [i, m] of keep.entries()) if (now[i] !== m.name) await path('members', m.id).update({ name: now[i] });
+      if (add) await path('members', draft.newId).set({ name: add, at: Date.now() });
+    }
+  },
+  payment: {
+    html: () => `<h2 id="sheetTitle">${draft.old ? 'Edit payment' : 'Record a payment'}</h2><div class="two">${choose('payer', 'Who paid', people())}${choose('to', 'Paid to', people())}</div>
+      <div class="two">${field('amount', 'Amount', 'inputmode="decimal" autocomplete="off"')}${field('date', 'Date', 'type="date"')}</div>${foot('Save payment', draft.old && 'Delete')}`,
+    async save() {
+      const n = Money.parse(draft.amount);
+      if (!n) return 'Enter an amount, such as 250 or 99.50.';
+      if (draft.payer === draft.to) return 'Choose two different people.';
+      await put({ kind: 'payment', payer: draft.payer, amount: n, parts: { [draft.to]: n } });
+    },
+    remove: drop
+  },
+  expense: {
+    html: () => `<h2 id="sheetTitle">${draft.old ? 'Edit expense' : 'Add expense'}</h2>${field('title', 'What was it for?', 'maxlength="80" autocomplete="off" placeholder="Dinner"')}
+      <div class="two">${field('amount', 'Amount', 'inputmode="decimal" autocomplete="off" placeholder="0"')}${field('date', 'Date', 'type="date"')}</div>${choose('payer', 'Who paid', people())}
+      <fieldset><legend>Split</legend><div class="modes">${[['equal', 'Equally'], ['exact', 'Exact amounts'], ['shares', 'By shares']].map(([v, t]) => `<label><input type="radio" name="mode" id="mode-${v}" value="${v}"${draft.mode === v ? ' checked' : ''}>${t}</label>`).join('')}</div>
+      <ul class="who">${members.map(m => { const i = esc(m.id); return draft.mode === 'equal'
+        ? `<li><label><input type="checkbox" id="on-${i}" data-map="on" data-id="${i}"${draft.on[m.id] ? ' checked' : ''}>${esc(m.name)}</label><span class="num soft" data-part="${i}"></span></li>`
+        : `<li><label for="v-${i}">${esc(m.name)}<span class="num soft" data-part="${i}"></span></label><input id="v-${i}" inputmode="decimal" autocomplete="off" data-map="${draft.mode}" data-id="${i}" value="${esc(draft[draft.mode][m.id])}" placeholder="0"></li>`; }).join('')}</ul></fieldset>
+      <p id="sum" class="soft" role="status"></p>${foot('Save expense', draft.old && 'Delete')}`,
+    live() {
+      const s = split();
+      for (const el of $('sheet').querySelectorAll('[data-part]')) el.textContent = draft.mode !== 'exact' && s.parts[el.dataset.part] ? cash(s.parts[el.dataset.part]) : '';
+      $('sum').textContent = draft.mode === 'exact' && s.n ? s.left ? `${cash(Math.abs(s.left))} ${s.left > 0 ? 'left to assign' : 'too much'}` : 'Adds up to the total.' : '';
+    },
+    async save() {
+      const s = split();
+      if (!draft.title.trim()) return 'Say what it was for.';
+      if (!s.n) return 'Enter an amount, such as 250 or 99.50.';
+      if (s.bad) return draft.mode === 'exact' ? 'Check the amounts. Use numbers such as 250 or 99.50.' : 'Check the shares. Use numbers such as 1 or 2.5.';
+      if (draft.mode === 'exact' && s.left) return `The amounts must add up to ${cash(s.n)}.`;
+      if (!Object.keys(s.parts).length) return 'Choose at least one person to share this.';
+      await put({ kind: 'expense', title: draft.title.trim(), payer: draft.payer, amount: s.n, parts: s.parts, mode: draft.mode, ...draft.mode === 'shares' && { shares: s.shares } });
+    },
+    remove: drop
+  }
+};
+function split() {
+  const n = Money.parse(draft.amount) || 0, ids = members.map(m => m.id);
+  if (draft.mode === 'equal') return { n, parts: Money.equal(n, ids.filter(id => draft.on[id])) };
+  const parts = {}; let bad = false;
+  for (const id of ids) {
+    const t = (draft[draft.mode][id] ?? '').trim(); if (!t) continue;
+    const v = draft.mode === 'exact' ? Money.parse(t) : /^\d{1,3}(\.\d{1,2})?$/.test(t) ? +t : null;
+    if (v === null) bad = true; else if (v) parts[id] = v;
+  }
+  return draft.mode === 'exact' ? { n, bad, parts, left: n - Money.total(parts) } : { n, bad, shares: parts, parts: Money.byShares(n, parts) };
+}
+async function put(data) {
+  // the date is today at the moment of saving, unless someone picked one
+  await path('entries', draft.id).set({ ...data, date: draft.dated && draft.date || today(), at: draft.at || Date.now() });
+}
+async function drop() {
+  const e = entries.find(x => x.id === draft.id); if (!e) return;
+  const { id, ...data } = e, ref = path('entries', id);
+  await ref.delete();
+  toast(e.kind === 'payment' ? 'Payment deleted.' : 'Expense deleted.', () => ref.set(data));
+}
+function open(d) { draft = d; saving = false; drawSheet(); if (!$('sheet').open) $('sheet').showModal(); if (!d.old && d.t !== 'people') $('sheet').querySelector('input')?.focus(); }
+function drawSheet() { $('sheet').innerHTML = `<form novalidate>${sheets[draft.t].html()}</form>`; sheets[draft.t].live?.(); }
+function close() { draft = null; $('sheet').close(); }
+function openEntry(e) {
+  const base = { id: e?.id || uid(), old: !!e, gid, at: e?.at, date: e?.date || today(), dated: !!e, amount: e ? plain(e.amount) : '' };
+  const me = members.some(m => m.id === store.get('me:' + gid)) ? store.get('me:' + gid) : members[0]?.id;
+  if (e?.kind === 'payment') return open({ ...base, t: 'payment', payer: e.payer, to: Object.keys(e.parts)[0] });
+  const mode = ['exact', 'shares'].includes(e?.mode) ? e.mode : 'equal';
+  open({ ...base, t: 'expense', title: e?.title || '', payer: e?.payer || me, mode,
+    on: Object.fromEntries(members.filter(m => !e || Object.hasOwn(e.parts, m.id)).map(m => [m.id, true])),
+    exact: Object.fromEntries(Object.entries(e?.parts || {}).map(([k, v]) => [k, plain(v)])),
+    shares: Object.fromEntries(members.map(m => [m.id, e?.shares ? String(e.shares[m.id] ?? '') : '1'])) });
+}
+async function run(job) {
+  if (saving) return;
+  saving = true; const d = draft, b = $('sheet').querySelectorAll('.end button'); b.forEach(x => x.disabled = true);
+  let msg;
+  try { msg = await job(); } catch (e) { msg = why(e); }
+  saving = false;
+  if (draft !== d) return;
+  if (msg === undefined) return close();
+  $('sheet').querySelectorAll('.end button').forEach(x => x.disabled = false);
+  if (msg) $('err').textContent = msg;
+}
+
+/* ---------- events ---------- */
+$('sheet').addEventListener('input', ev => {
+  const el = ev.target, { k, map, id } = el.dataset;
+  if (el.name === 'mode') {
+    if (el.value === 'exact' && draft.mode !== 'exact' && !Object.values(draft.exact).some(Boolean)) for (const [i, n] of Object.entries(split().parts)) if (n) draft.exact[i] = plain(n);
+    draft.mode = el.value; drawSheet(); $('mode-' + draft.mode).focus(); return;
+  }
+  if (k) { draft[k] = el.value; if (k === 'date') draft.dated = true; }
+  if (map) draft[map][id] = el.type === 'checkbox' ? el.checked : el.value;
+  $('err').textContent = ''; sheets[draft.t].live?.();
+});
+$('sheet').addEventListener('submit', ev => { ev.preventDefault(); run(() => sheets[draft.t].save()); });
+$('sheet').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.do === 'close') close();
+  if (b.dataset.do === 'delete') run(() => sheets[draft.t].remove());
+  if (b.dataset.drop) { draft.drop[b.dataset.drop] = !draft.drop[b.dataset.drop]; drawSheet(); }
+});
+$('sheet').addEventListener('close', () => { if (!$('sheet').open) draft = null; });
+$('newGroup').onclick = () => { if (!db) return toast('Still connecting. Try again in a moment.'); open({ t: 'group', id: uid(), name: '', names: '', cur: 'INR' }); };
+$('back').onclick = () => go('');
+$('groups').onclick = ev => { const b = ev.target.closest('[data-g]'); if (b) go(b.dataset.g); };
+const inGroup = fn => () => { if (members && entries) fn(); };
+$('people').onclick = inGroup(() => open({ t: 'people', gid, names: {}, drop: {}, add: '', newId: uid() }));
+$('setup').onclick = inGroup(() => open({ t: 'settings', gid, name: group().name, cur: group().cur }));
+$('addExp').onclick = inGroup(() => openEntry());
+$('addPay').onclick = () => { const p = Money.settle(Money.balances(members.map(m => m.id), entries))[0]; open({ t: 'payment', id: uid(), gid, payer: p?.from || members[0].id, to: p?.to || members[1].id, amount: '', date: today() }); };
+$('list').onclick = ev => { const b = ev.target.closest('[data-e]'), e = b && entries.find(x => x.id === b.dataset.e); if (e) openEntry(e); };
+$('pays').onclick = async ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  b.disabled = true; const { from, to, n } = b.dataset, ref = path('entries', uid());
+  if (await attempt(() => ref.set({ kind: 'payment', payer: from, amount: +n, parts: { [to]: +n }, date: today(), at: Date.now() }))) toast(`${name(from)} paid ${name(to)} ${cash(+n)}.`, () => ref.delete());
+  else b.disabled = false;
+};
+$('me').onchange = () => { store.set('me:' + gid, $('me').value); $('me').blur(); drawGroup(); };
+$('find').oninput = drawList;
+function byHand(title, text) {
+  $('sheet').innerHTML = `<h2 id="sheetTitle">${title}</h2><textarea id="summary" rows="8" readonly>${esc(text)}</textarea><div class="row end" style="margin-top:12px"><button data-do="close">Close</button></div>`;
+  $('sheet').showModal(); $('summary').select();
+}
+$('invite').onclick = inGroup(async () => {
+  const url = location.href;
+  if (navigator.share) { try { await navigator.share({ title: group().name, text: `Join “${group().name}” to add and split expenses:`, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); toast('Group link copied. Send it only to people in this group.'); } catch { byHand('Copy this link', url); }
+});
+$('copy').onclick = inGroup(async () => {
+  const bal = Money.balances(members.map(m => m.id), entries), pays = Money.settle(bal);
+  const text = [group().name, $('spent').textContent, '', ...Object.keys(bal).map(id => `${name(id)}: ${bal[id] > 0 ? 'gets back ' + cash(bal[id]) : bal[id] < 0 ? 'owes ' + cash(-bal[id]) : 'settled'}`), '', ...pays.length ? ['To settle up:', ...pays.map(p => `${name(p.from)} pays ${name(p.to)} ${cash(p.amount)}`)] : ['Everyone is settled up.']].join('\n');
+  try { await navigator.clipboard.writeText(text); toast('Summary copied. Paste it into your chat.'); }
+  catch { byHand('Copy this summary', text); }
+});
+addEventListener('hashchange', () => { if (draft) close(); route(); });
+
+/* ---------- start ---------- */
+addEventListener('saved-offline', () => toast('Saved on this device. It will reach the group when you are back online.'));
+route();
+import('./db.js').then(m => { db = m.db; route(); }, lost);
+}
+</script>
+</body>
+</html>

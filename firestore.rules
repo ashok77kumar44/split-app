@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // A group's id is a long random code that works like a private link:
+    // anyone who has it can use that group, and nobody can list the groups.
+    match /groups/{gid} {
+      function secret() { return gid.matches('^[a-z0-9]{20}$'); }
+      function text(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+
+      allow get: if secret();
+      allow create, update: if secret()
+        && request.resource.data.keys().hasOnly(['name', 'cur', 'at'])
+        && text(request.resource.data.name, 60)
+        && request.resource.data.cur in ['INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD']
+        && request.resource.data.at is number;
+      allow delete: if secret();
+
+      match /members/{id} {
+        allow read, delete: if secret();
+        allow create, update: if secret() && id.size() <= 40
+          && request.resource.data.keys().hasOnly(['name', 'at'])
+          && text(request.resource.data.name, 40)
+          && request.resource.data.at is number;
+      }
+
+      match /entries/{id} {
+        function entry() { return request.resource.data; }
+        allow read, delete: if secret();
+        allow create, update: if secret() && id.size() <= 40
+          && entry().keys().hasOnly(['kind', 'title', 'payer', 'amount', 'parts', 'mode', 'shares', 'date', 'at'])
+          && entry().kind in ['expense', 'payment']
+          && (entry().kind == 'payment' || text(entry().title, 80))
+          && text(entry().payer, 40)
+          && entry().amount is int && entry().amount > 0 && entry().amount <= 1000000000000
+          && entry().parts is map && entry().parts.size() > 0 && entry().parts.size() <= 100
+          && (!('shares' in entry()) || (entry().shares is map && entry().shares.size() <= 100))
+          && (!('mode' in entry()) || entry().mode in ['equal', 'exact', 'shares'])
+          && entry().date is string && entry().date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && entry().at is number;
+      }
+    }
+  }
+}
