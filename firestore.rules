@@ -27,10 +27,11 @@ service cloud.firestore {
         function entry() { return request.resource.data; }
         allow read, delete: if secret();
         allow create, update: if secret() && id.size() <= 40
-          && entry().keys().hasOnly(['kind', 'title', 'payer', 'amount', 'parts', 'mode', 'shares', 'date', 'at'])
+          && entry().keys().hasOnly(['kind', 'title', 'cat', 'payer', 'amount', 'parts', 'mode', 'shares', 'date', 'at'])
           && entry().kind in ['expense', 'payment']
           && (entry().kind == 'payment' || text(entry().title, 80))
           && text(entry().payer, 40)
+          && (!('cat' in entry()) || entry().cat in ['food', 'groceries', 'travel', 'stay', 'bills', 'fun', 'shopping', 'other'])
           && entry().amount is int && entry().amount > 0 && entry().amount <= 1000000000000
           && entry().parts is map && entry().parts.size() > 0 && entry().parts.size() <= 100
           && (!('shares' in entry()) || (entry().shares is map && entry().shares.size() <= 100))

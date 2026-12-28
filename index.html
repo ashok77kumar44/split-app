@@ -54,6 +54,9 @@ header{position:relative;color:#fff}
 li+li .x{border-top:1px solid var(--line)}
 .x b{font-size:17px;font-weight:620}.x small{font-size:15px;color:var(--soft)}.x>:nth-child(even){text-align:end}
 .x small.in,.x small.out{color:var(--in);font-weight:600}.x small.out{color:var(--out)}
+.x{grid-template-columns:42px minmax(0,1fr) auto}.x>.ic{grid-row:1/3;align-self:center}.x>:nth-child(even){text-align:start}.x>:nth-child(3),.x>:nth-child(5){text-align:end}
+.ic{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;color:#fff;background:var(--c)}
+.pick .ic{width:28px;height:28px;border-radius:8px;margin-inline:-6px 8px}.pick .ic svg{width:17px;height:17px}
 .g{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:18px 0;width:100%;border-radius:0;text-align:start;font-weight:400}
 li+li>.g{border-top:1px solid var(--line)}
 .g b,.g span{font-size:21px;font-weight:650}.g>:nth-child(even){text-align:end}.g small{font-size:15px;color:var(--soft)}
@@ -135,6 +138,21 @@ const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(20)), b => 'abcdefghijklmnopqrstuvwxyz234567'[b & 31]).join('');
 const CUR = { INR: 'Indian rupee ₹', USD: 'US dollar $', EUR: 'Euro €', GBP: 'British pound £', AED: 'UAE dirham', SGD: 'Singapore dollar' };
+// Categories: name, tile colour, icon, and words in a title that suggest it
+const CAT = {
+  food: ['Food', '#b4500f', 'M7 3v7a2.5 2.5 0 0 0 5 0V3M9.5 3v18M17 21v-7h-2.5V8c0-3 1-5 2.5-5z', 'food|dinner|lunch|breakfast|brunch|snacks?|restaurant|cafe|coffee|tea|chai|pizza|biryani|drinks?|beer|bar|shack|shawarma|burger|meal'],
+  groceries: ['Groceries', '#4d7a1c', 'M4 9h16l-1.5 11h-13zM8.5 9L11 3M15.5 9L13 3M9.5 13v3M14.5 13v3', 'grocer(y|ies)|supermarket|vegetables?|veggies|fruits?|milk|lulu|carrefour|bigbasket'],
+  travel: ['Travel', '#1f63b5', 'M4 16v-4l2-6h12l2 6v4zM4 12h16M6.5 16v3M17.5 16v3M7.5 14h.01M16.5 14h.01', 'taxi|cab|uber|careem|ola|auto|bus|metro|train|flights?|petrol|fuel|diesel|parking|toll|salik|scooter|bike|car|travel|transport|ferry'],
+  stay: ['Stay', '#7a3f98', 'M3 19V6M3 16h18M21 19v-5a3 3 0 0 0-3-3h-7v5M7 12h.01', 'hotel|hostel|airbnb|resort|room|stay|villa|homestay'],
+  bills: ['Bills and rent', '#4b5a66', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', 'rent|bills?|electricity|dewa|water|wifi|internet|gas|recharge|phone|maid|cleaning|subscription|netflix'],
+  fun: ['Activities', '#b02a6b', 'M4 7h16v3.5a1.5 1.5 0 0 0 0 3V17H4v-3.5a1.5 1.5 0 0 0 0-3zM14 7v10', 'movies?|cinema|tickets?|boat|ride|tour|safari|party|games?|football|cricket|concert|entry|museum|park|club'],
+  shopping: ['Shopping', '#8a6400', 'M5 8h14l1 13H4zM8.5 10V7a3.5 3.5 0 0 1 7 0v3', 'shopping|clothes|shirt|shoes|gifts?|souvenirs?|mall|amazon|noon|flipkart'],
+  other: ['Other', '#3f6f74', 'M5 12h.01M12 12h.01M19 12h.01', '']
+};
+const PAY = [0, '#0d6b5c', 'M4 8h14l-4-4M20 16H6l4 4'];
+const guess = t => Object.keys(CAT).find(k => CAT[k][3] && new RegExp(`\\b(${CAT[k][3]})\\b`, 'i').test(t || '')) || 'other';
+const cat = e => Object.hasOwn(CAT, e.cat) ? e.cat : guess(e.title);
+const tile = ([, c, d]) => `<span class="ic" style="--c:${c}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></span>`;
 const today = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };
 const longDay = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s); return m ? new Date(+m[1], m[2] - 1, +m[3]).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: +m[1] === new Date().getFullYear() ? undefined : 'numeric' }) : 'No date'; };
 const day = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s); return m ? new Date(+m[1], m[2] - 1, +m[3]).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: +m[1] === new Date().getFullYear() ? undefined : 'numeric' }) : ''; };
@@ -211,10 +229,10 @@ function drawList() {
     const pay = e.kind === 'payment', to = Object.keys(e.parts), who = to.filter(id => e.parts[id] > 0);
     const v = me && !pay ? (e.payer === me ? e.amount : 0) - (e.parts[me] || 0) : 0;
     return { e, title: pay ? `${you(e.payer)} paid ${to[0] === me ? 'you' : name(to[0])}` : e.title, info: pay ? 'Payment' : `${you(e.payer)} paid${who.length === members.length ? '' : who.length > 2 ? `, for ${who.length} people` : ', for ' + who.map(id => id === me ? 'you' : name(id)).join(' and ')}`,
-      find: [e.title, name(e.payer), ...who.map(name)].join(' '), v, effect: v > 0 ? 'you lent ' + cash(v) : v < 0 ? 'your share ' + cash(-v) : me && !pay && !e.parts[me] ? 'not included' : '' };
+      tile: tile(pay ? PAY : CAT[cat(e)]), find: [e.title, pay ? '' : CAT[cat(e)][0], name(e.payer), ...who.map(name)].join(' '), v, effect: v > 0 ? 'you lent ' + cash(v) : v < 0 ? 'your share ' + cash(-v) : me && !pay && !e.parts[me] ? 'not included' : '' };
   }).filter(r => !q || (r.title + ' ' + r.info + ' ' + r.find).toLowerCase().includes(q))
     .sort((a, b) => String(b.e.date).localeCompare(String(a.e.date)) || (b.e.at || 0) - (a.e.at || 0));
-  $('list').innerHTML = [...new Set(rows.map(r => r.e.date))].map(d => `<h3>${esc(longDay(d))}</h3><ul>${rows.filter(r => r.e.date === d).map(({ e, title, info, v, effect }) => `<li><button class="x" data-e="${esc(e.id)}"><b>${esc(title)}</b><b class="num">${esc(cash(e.amount))}</b><small>${esc(info)}</small><small class="num ${v > 0 ? 'in' : v < 0 ? 'out' : ''}">${esc(effect)}</small></button></li>`).join('')}</ul>`).join('')
+  $('list').innerHTML = [...new Set(rows.map(r => r.e.date))].map(d => `<h3>${esc(longDay(d))}</h3><ul>${rows.filter(r => r.e.date === d).map(({ e, title, info, v, effect, tile }) => `<li><button class="x" data-e="${esc(e.id)}">${tile}<b>${esc(title)}</b><b class="num">${esc(cash(e.amount))}</b><small>${esc(info)}</small><small class="num ${v > 0 ? 'in' : v < 0 ? 'out' : ''}">${esc(effect)}</small></button></li>`).join('')}</ul>`).join('')
     || `<p class="soft empty">${q ? 'No expenses match that search.' : 'Add the first expense and the balances will fill in.'}</p>`;
 }
 
@@ -325,7 +343,8 @@ const sheets = {
     html: () => page('Who are you?', '', `<div class="pick">${members.map(m => `<button type="button" class="quiet" data-me="${esc(m.id)}">${esc(m.name)}</button>`).join('')}</div><p class="soft">This is remembered on this device only. If your name is missing, add it under People.</p>`, '')
   },
   expense: {
-    html: () => page(draft.old ? 'Edit expense' : 'Add expense', amount(), `${field('title', 'What was it for?', 'maxlength="80" autocomplete="off" placeholder="Dinner"')}${pick('payer', 'Who paid?')}
+    html: () => page(draft.old ? 'Edit expense' : 'Add expense', amount(), `${field('title', 'What was it for?', 'maxlength="80" autocomplete="off" placeholder="Dinner"')}
+      <fieldset><legend>Category</legend><div class="pick">${Object.entries(CAT).map(([k, c]) => `<label><input type="radio" name="cat" data-k="cat" id="cat-${k}" value="${k}"${k === draft.cat ? ' checked' : ''}>${tile(c)}${c[0]}</label>`).join('')}</div></fieldset>${pick('payer', 'Who paid?')}
       <fieldset><legend>How to split it</legend><div class="pick">${[['equal', 'Equally'], ['exact', 'Exact amounts'], ['shares', 'Shares']].map(([v, t]) => `<label><input type="radio" name="mode" id="mode-${v}" value="${v}"${draft.mode === v ? ' checked' : ''}>${t}</label>`).join('')}</div>
       <ul style="margin-top:8px">${members.map(m => { const i = esc(m.id); return draft.mode === 'equal'
         ? `<li class="half"><label><input type="checkbox" id="on-${i}" data-map="on" data-id="${i}"${draft.on[m.id] ? ' checked' : ''}>${esc(you(m.id))}</label><span class="num" data-part="${i}"></span></li>`
@@ -343,7 +362,7 @@ const sheets = {
       if (s.bad) return draft.mode === 'exact' ? 'Check the amounts. Use numbers such as 250 or 99.50.' : 'Check the shares. Use numbers such as 1 or 2.5.';
       if (draft.mode === 'exact' && s.left) return `The amounts must add up to ${cash(s.n)}.`;
       if (!Object.keys(s.parts).length) return 'Choose at least one person to share this.';
-      await put({ kind: 'expense', title: draft.title.trim(), payer: draft.payer, amount: s.n, parts: s.parts, mode: draft.mode, ...draft.mode === 'shares' && { shares: s.shares } });
+      await put({ kind: 'expense', title: draft.title.trim(), cat: draft.cat, payer: draft.payer, amount: s.n, parts: s.parts, mode: draft.mode, ...draft.mode === 'shares' && { shares: s.shares } });
     },
     remove: drop
   }
@@ -377,7 +396,7 @@ function openEntry(e) {
   const me = mine() || members[0]?.id;
   if (e?.kind === 'payment') return open({ ...base, t: 'payment', payer: e.payer, to: Object.keys(e.parts)[0] });
   const mode = ['exact', 'shares'].includes(e?.mode) ? e.mode : 'equal';
-  open({ ...base, t: 'expense', title: e?.title || '', payer: e?.payer || me, mode,
+  open({ ...base, t: 'expense', title: e?.title || '', cat: e ? cat(e) : 'other', picked: !!e?.cat, payer: e?.payer || me, mode,
     on: Object.fromEntries(members.filter(m => !e || Object.hasOwn(e.parts, m.id)).map(m => [m.id, true])),
     exact: Object.fromEntries(Object.entries(e?.parts || {}).map(([k, v]) => [k, plain(v)])),
     shares: Object.fromEntries(members.map(m => [m.id, e?.shares ? String(e.shares[m.id] ?? '') : '1'])) });
@@ -401,7 +420,9 @@ $('sheet').addEventListener('input', ev => {
     if (el.value === 'exact' && draft.mode !== 'exact' && !Object.values(draft.exact).some(Boolean)) for (const [i, n] of Object.entries(split().parts)) if (n) draft.exact[i] = plain(n);
     draft.mode = el.value; drawSheet(); $('mode-' + draft.mode).focus(); return;
   }
+  if (k === 'cat') draft.picked = true;
   if (k) { draft[k] = el.value; if (k === 'date') { draft.dated = draft.dateOpen = true; $('sheet').querySelector('.date summary').textContent = 'Date: ' + (!el.value || el.value === today() ? 'today' : day(el.value)); } }
+  if (k === 'title' && !draft.picked && $('cat-other')) { draft.cat = guess(el.value); $('cat-' + draft.cat).checked = true; }
   if (map) draft[map][id] = el.type === 'checkbox' ? el.checked : el.value;
   $('err').textContent = ''; sheets[draft.t].live?.();
 });

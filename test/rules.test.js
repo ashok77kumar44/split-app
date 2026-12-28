@@ -21,6 +21,7 @@ test('entries are checked', async () => {
   a.equal(await put(G + '/entries/e1', entry), 200);
   a.equal(await put(G + '/entries/e2', { kind: 'payment', payer: 'p0', amount: 5, parts: { p1: 5 }, date: '2026-01-02', at: 1 }), 200);
   a.equal(await put(G + '/entries/e3', { ...entry, mode: 'shares', shares: { p0: 1.5, p1: 1.5 } }), 200);
+  a.equal(await put(G + '/entries/e5', { ...entry, cat: 'food' }), 200);
   a.equal(await get(G + '/entries'), 200);
-  for (const bad of [{ amount: -1 }, { amount: 1.5 }, { amount: '9' }, { title: '' }, { kind: 'x' }, { date: 'today' }, { extra: 'x' }, { parts: {} }]) a.equal(await put(G + '/entries/e4', { ...entry, ...bad }), 403, JSON.stringify(bad));
+  for (const bad of [{ amount: -1 }, { amount: 1.5 }, { amount: '9' }, { title: '' }, { kind: 'x' }, { date: 'today' }, { extra: 'x' }, { cat: 'nope' }, { parts: {} }]) a.equal(await put(G + '/entries/e4', { ...entry, ...bad }), 403, JSON.stringify(bad));
 });
