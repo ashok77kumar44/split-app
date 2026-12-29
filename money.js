@@ -45,19 +45,37 @@ const Money = (() => {
     return b;
   }
 
-  // Match the biggest debt with the biggest credit until everyone is at zero
-  function settle(bal) {
-    const left = { ...bal }, out = [];
-    for (;;) {
-      const ids = Object.keys(left).sort((a, b) => left[a] - left[b]);
-      const from = ids[0], to = ids[ids.length - 1];
-      if (!ids.length || left[from] >= 0 || left[to] <= 0) return out;
-      const amount = Math.min(-left[from], left[to]);
-      left[from] += amount; left[to] -= amount;
-      out.push({ from, to, amount });
+  // Everyone pays back the person who paid for them. Two people who owe each other pay only the
+  // difference, and money that would go round in a circle is left out.
+  function debts(entries) {
+    const owes = {};
+    const add = (from, to, n) => {
+      const back = Math.min(owes[to]?.[from] || 0, n);
+      if (back && !(owes[to][from] -= back)) delete owes[to][from];
+      if (n > back) (owes[from] ??= {})[to] = (owes[from][to] || 0) + n - back;
+    };
+    for (const e of entries.filter(valid)) for (const id in e.parts) if (id !== e.payer && e.parts[id]) add(id, e.payer, e.parts[id]);
+
+    const circle = () => {
+      const done = new Set();
+      const walk = (id, path) => {
+        if (path.includes(id)) return path.slice(path.indexOf(id));
+        if (done.has(id)) return null;
+        for (const to in owes[id]) { const found = walk(to, [...path, id]); if (found) return found; }
+        done.add(id);
+        return null;
+      };
+      for (const id in owes) { const found = walk(id, []); if (found) return found; }
+      return null;
+    };
+    for (let c; (c = circle());) {
+      const steps = c.map((id, i) => [id, c[(i + 1) % c.length]]);
+      const n = Math.min(...steps.map(([a, b]) => owes[a][b]));
+      for (const [a, b] of steps) if (!(owes[a][b] -= n)) delete owes[a][b];
     }
+    return Object.keys(owes).flatMap(from => Object.keys(owes[from]).map(to => ({ from, to, amount: owes[from][to] })));
   }
 
-  return { parse, equal, byShares, valid, balances, settle, total };
+  return { parse, equal, byShares, valid, balances, debts, total };
 })();
 if (typeof module !== 'undefined') module.exports = Money;

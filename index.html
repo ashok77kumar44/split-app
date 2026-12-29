@@ -47,14 +47,16 @@ header{position:relative;color:#fff}
 #home{padding-top:12px}
 #settle{margin-bottom:34px}.ex{margin-top:36px}
 .pay{display:flex;align-items:center;gap:12px;padding:9px 0}.pay span{flex:1}.pay b{font-weight:650}
-.who{display:grid;grid-template-columns:minmax(56px,1fr) minmax(0,2.4fr) minmax(96px,max-content);gap:12px;align-items:center;min-height:40px}
-.who>:last-child{text-align:end;font-weight:600}
+#bals{display:grid;grid-template-columns:fit-content(40%) minmax(40px,1fr) max-content;gap:0 14px;align-items:center}
+.who{display:contents}.who>*{margin-block:9px}.who b{overflow-wrap:break-word}.who>:last-child{text-align:end;font-weight:600}
+#bals>.soft:not(.who){grid-column:1/-1}
 .t{height:16px;position:relative;background:linear-gradient(var(--soft),var(--soft)) center/1.5px 100% no-repeat}.t i{position:absolute;inset-block:0;background:currentColor}
-.x{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;padding:11px 0;width:100%;border-radius:0;text-align:start;align-items:start;font-weight:400}
+.x{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:0 14px;padding:11px 0;width:100%;border-radius:0;text-align:start;align-items:start;font-weight:400}
 li+li .x{border-top:1px solid var(--line)}
-.x b{font-size:17px;font-weight:620}.x small{font-size:15px;color:var(--soft)}.x>:nth-child(even){text-align:end}
-.x small.in,.x small.out{color:var(--in);font-weight:600}.x small.out{color:var(--out)}
-.x{grid-template-columns:42px minmax(0,1fr) auto}.x>.ic{grid-row:1/3;align-self:center}.x>:nth-child(even){text-align:start}.x>:nth-child(3),.x>:nth-child(5){text-align:end}
+.x>.ic{grid-row:1/3;align-self:center}
+.x b{font-size:17px;font-weight:620;overflow-wrap:break-word}.x b.num{text-align:end}
+.x small{grid-column:2/4;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;font-size:15px;color:var(--soft)}
+.x .in,.x .out{font-weight:600}
 .ic{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;color:#fff;background:var(--c)}
 .pick .ic{width:28px;height:28px;border-radius:8px;margin-inline:-6px 8px}.pick .ic svg{width:17px;height:17px}
 .g{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:18px 0;width:100%;border-radius:0;text-align:start;font-weight:400}
@@ -218,7 +220,9 @@ function drawGroup() {
     const v = bal[id], c = v > 0 ? 'in' : v < 0 ? 'out' : 'soft';
     return `<li class="who"><b>${esc(you(id))}</b><div class="t ${c}" aria-hidden="true"><i style="width:${Math.abs(v) / max * 50}%;${v > 0 ? 'left' : 'right'}:50%"></i></div><span class="num ${c}">${v ? (v > 0 ? '+' : '−') + esc(cash(Math.abs(v))) : 'Settled'}</span></li>`;
   }).join('') || '<li class="soft">Add people to start splitting.</li>';
-  $('pays').innerHTML = Money.settle(bal).map(p => `<li class="pay"><span>${esc(you(p.from))} ${p.from === me ? 'pay' : 'pays'} ${esc(p.to === me ? 'you' : name(p.to))}<br><b class="num">${esc(cash(p.amount))}</b></span><button class="quiet" data-from="${esc(p.from)}" data-to="${esc(p.to)}" data-n="${p.amount}">Mark paid</button></li>`).join('') || `<li class="soft">${spent ? 'Everyone is settled up.' : 'Payments to make will show here.'}</li>`;
+  const rank = id => id === me ? -1 : members.findIndex(m => m.id === id);
+  const dues = Money.debts(entries).sort((a, b) => (b.from === me) - (a.from === me) || (b.to === me) - (a.to === me) || rank(a.from) - rank(b.from) || rank(a.to) - rank(b.to));
+  $('pays').innerHTML = dues.map(p => `<li class="pay"><span>${esc(you(p.from))} ${p.from === me ? 'pay' : 'pays'} ${esc(p.to === me ? 'you' : name(p.to))}<br><b class="num">${esc(cash(p.amount))}</b></span><button class="quiet" data-from="${esc(p.from)}" data-to="${esc(p.to)}" data-n="${p.amount}">Mark paid</button></li>`).join('') || `<li class="soft">${spent ? 'Everyone is settled up.' : 'Payments to make will show here.'}</li>`;
   $('addPay').hidden = members.length < 2;
   $('find').hidden = entries.length < 6 && !$('find').value;
   drawList();
@@ -232,7 +236,7 @@ function drawList() {
       tile: tile(pay ? PAY : CAT[cat(e)]), find: [e.title, pay ? '' : CAT[cat(e)][0], name(e.payer), ...who.map(name)].join(' '), v, effect: v > 0 ? 'you lent ' + cash(v) : v < 0 ? 'your share ' + cash(-v) : me && !pay && !e.parts[me] ? 'not included' : '' };
   }).filter(r => !q || (r.title + ' ' + r.info + ' ' + r.find).toLowerCase().includes(q))
     .sort((a, b) => String(b.e.date).localeCompare(String(a.e.date)) || (b.e.at || 0) - (a.e.at || 0));
-  $('list').innerHTML = [...new Set(rows.map(r => r.e.date))].map(d => `<h3>${esc(longDay(d))}</h3><ul>${rows.filter(r => r.e.date === d).map(({ e, title, info, v, effect, tile }) => `<li><button class="x" data-e="${esc(e.id)}">${tile}<b>${esc(title)}</b><b class="num">${esc(cash(e.amount))}</b><small>${esc(info)}</small><small class="num ${v > 0 ? 'in' : v < 0 ? 'out' : ''}">${esc(effect)}</small></button></li>`).join('')}</ul>`).join('')
+  $('list').innerHTML = [...new Set(rows.map(r => r.e.date))].map(d => `<h3>${esc(longDay(d))}</h3><ul>${rows.filter(r => r.e.date === d).map(({ e, title, info, v, effect, tile }) => `<li><button class="x" data-e="${esc(e.id)}">${tile}<b>${esc(title)}</b><b class="num">${esc(cash(e.amount))}</b><small><span>${esc(info)}</span><span class="num ${v > 0 ? 'in' : v < 0 ? 'out' : ''}">${esc(effect)}</span></small></button></li>`).join('')}</ul>`).join('')
     || `<p class="soft empty">${q ? 'No expenses match that search.' : 'Add the first expense and the balances will fill in.'}</p>`;
 }
 
@@ -442,7 +446,7 @@ const inGroup = fn => () => { if (members && entries) fn(); };
 $('people').onclick = inGroup(() => open({ t: 'people', gid, names: {}, drop: {}, add: '', newId: uid() }));
 $('setup').onclick = inGroup(() => open({ t: 'settings', gid, name: group().name, cur: group().cur }));
 $('addExp').onclick = inGroup(() => openEntry());
-$('addPay').onclick = () => { const p = Money.settle(Money.balances(members.map(m => m.id), entries))[0]; open({ t: 'payment', id: uid(), gid, payer: p?.from || members[0].id, to: p?.to || members[1].id, amount: '', date: today() }); };
+$('addPay').onclick = () => { const all = Money.debts(entries), p = all.find(d => d.from === mine()) || all[0]; open({ t: 'payment', id: uid(), gid, payer: p?.from || members[0].id, to: p?.to || members[1].id, amount: '', date: today() }); };
 $('list').onclick = ev => { const b = ev.target.closest('[data-e]'), e = b && entries.find(x => x.id === b.dataset.e); if (e) openEntry(e); };
 $('pays').onclick = async ev => {
   const b = ev.target.closest('button'); if (!b) return;
@@ -464,7 +468,7 @@ $('invite').onclick = inGroup(async () => {
   try { await navigator.clipboard.writeText(url); toast('Group link copied. Send it only to people in this group.'); } catch { byHand('Copy this link', url); }
 });
 $('copy').onclick = inGroup(async () => {
-  const bal = Money.balances(members.map(m => m.id), entries), pays = Money.settle(bal);
+  const bal = Money.balances(members.map(m => m.id), entries), pays = Money.debts(entries);
   const text = [group().name, $('spent').textContent, '', ...Object.keys(bal).map(id => `${name(id)}: ${bal[id] > 0 ? 'gets back ' + cash(bal[id]) : bal[id] < 0 ? 'owes ' + cash(-bal[id]) : 'settled'}`), '', ...pays.length ? ['To settle up:', ...pays.map(p => `${name(p.from)} pays ${name(p.to)} ${cash(p.amount)}`)] : ['Everyone is settled up.']].join('\n');
   try { await navigator.clipboard.writeText(text); toast('Summary copied. Paste it into your chat.'); }
   catch { byHand('Copy this summary', text); }

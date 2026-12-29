@@ -4,7 +4,7 @@ Add what each person paid and see who owes whom. A static page for GitHub Pages,
 
 - `index.html`: the app
 - `font.css`, `OFL.txt`: the Public Sans typeface and its licence
-- `money.js`: splits, balances and settling up, in whole paise/cents
+- `money.js`: splits, balances and who pays whom, in whole paise/cents
 - `db.js`: the Firestore connection
 - `firestore.rules`: who can read and change what. After editing, paste it into Firebase → Firestore → Rules and publish.
 
