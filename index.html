@@ -14,7 +14,7 @@
 :root{color-scheme:light dark;--ground:light-dark(#0c4a52,#082a2f);--sheet:light-dark(#fff,#10383e);--ink:light-dark(#0d2a2e,#eef7f6);--soft:light-dark(#506a6d,#a9c4c5);--line:light-dark(#d9e4e4,#25525a);--fill:light-dark(#edf3f3,#1a474e);--go:#ffb71f;--in:light-dark(#08705c,#6fe0c4);--out:light-dark(#b93815,#ffa48a)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.45 "Public Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.45 "Public Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:break-word}
 h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
 h2{font-size:20px;font-weight:650;margin-bottom:6px}
 h3{font-size:15px;font-weight:600;color:var(--soft);padding:18px 0 4px}
@@ -73,7 +73,7 @@ dialog::backdrop{background:#04191dc0}
 dialog form{min-height:100%;display:flex;flex-direction:column}
 .top{color:#fff}.top .bar{padding-bottom:8px}
 .amt{display:flex;align-items:baseline;gap:8px;padding:8px 20px 22px}
-.amt span{font-size:30px;font-weight:600}
+.amt span{flex:none;white-space:nowrap;font-size:30px;font-weight:600}
 .amt input{border:0;background:none;color:#fff;font-size:56px;min-height:64px;font-weight:680;letter-spacing:-.025em;padding:0;line-height:1.1;caret-color:var(--go);border-radius:6px}
 .amt input:focus-visible{outline:0;box-shadow:0 3px 0 var(--go);border-radius:0}
 .amt input::placeholder{color:#ffffff8c}
@@ -149,7 +149,7 @@ const CAT = {
   bills: ['Bills and rent', '#4b5a66', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', 'rent|bills?|electricity|dewa|water|wifi|internet|gas|recharge|phone|maid|cleaning|subscription|netflix'],
   fun: ['Activities', '#b02a6b', 'M4 7h16v3.5a1.5 1.5 0 0 0 0 3V17H4v-3.5a1.5 1.5 0 0 0 0-3zM14 7v10', 'movies?|cinema|tickets?|boat|ride|tour|safari|party|games?|football|cricket|concert|entry|museum|park|club'],
   shopping: ['Shopping', '#8a6400', 'M5 8h14l1 13H4zM8.5 10V7a3.5 3.5 0 0 1 7 0v3', 'shopping|clothes|shirt|shoes|gifts?|souvenirs?|mall|amazon|noon|flipkart'],
-  other: ['Other', '#3f6f74', 'M5 12h.01M12 12h.01M19 12h.01', '']
+  other: ['Other', '#3f6f74', 'M4.5 12h1M11.5 12h1M18.5 12h1', '']
 };
 const PAY = [0, '#0d6b5c', 'M4 8h14l-4-4M20 16H6l4 4'];
 const guess = t => Object.keys(CAT).find(k => CAT[k][3] && new RegExp(`\\b(${CAT[k][3]})\\b`, 'i').test(t || '')) || 'other';
