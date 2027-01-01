@@ -93,6 +93,17 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;padding:0;margin-bot
 .end{background:var(--sheet);padding:10px 16px max(18px,env(safe-area-inset-bottom));display:grid;gap:6px;position:sticky;bottom:0}
 .bad{color:var(--out)}
 .err{color:var(--out);font-weight:600;text-align:center}.err:empty{display:none}
+.p{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 14px;padding:12px 0;width:100%;border-radius:0;text-align:start;font-weight:400}
+li+li>.p{border-top:1px solid var(--line)}.p b{font-size:17px;font-weight:650}.p small{grid-column:1/-1;font-size:15px;color:var(--soft)}
+.scroll{overflow-x:auto;margin:12px -20px 0;padding-left:20px}
+table{border-collapse:separate;border-spacing:0;font-size:15px}
+thead th{vertical-align:bottom;padding:0 0 8px;font-weight:600}thead th span{writing-mode:vertical-rl;transform:rotate(180deg);display:block;margin:auto;max-height:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+td{min-width:58px;height:44px;padding:0;text-align:center;border-top:1px solid var(--line)}td button{width:100%;padding:0 8px;font-weight:inherit;border-radius:8px}
+tbody th,tfoot th{border-top:1px solid var(--line);padding-right:12px;text-align:start;font-weight:600;max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+tr>:first-child{position:sticky;left:0;z-index:1;background:var(--sheet)}thead tr>:first-child{font-weight:400;font-size:13px;color:var(--soft);line-height:1.35;text-align:start}
+td.self{background:var(--fill)}td.in,td.out,td.tot,tfoot td,tfoot th{font-weight:650}td.tot{padding:0 16px}tfoot td,tfoot th{border-top:2px solid var(--soft)}tfoot td{padding:0 8px}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:9px 14px}.calc h3{grid-column:1/-1;color:var(--ink);font-size:17px;font-weight:650;padding:0}.calc h3:not(:first-child){margin-top:14px}
+.calc .v{text-align:end}.calc hr{grid-column:1/-1;width:100%;border:0;border-top:2px solid var(--soft);margin:6px 0}.calc .sum{font-size:21px;font-weight:680}
 #toast{position:fixed;inset:auto 16px 96px;z-index:4;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--sheet);padding:6px 16px;border-radius:12px;display:flex;gap:14px;align-items:center;min-height:50px}
 #toast button{text-decoration:underline;padding:0 4px}
 @media(min-width:800px){
@@ -101,7 +112,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;padding:0;margin-bot
 .sheet{border-radius:24px;padding:34px 36px 44px;margin-bottom:32px;min-height:0}#home{padding-top:16px}
 #group{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:56px}.ex{margin:0}
 .dock{position:absolute;inset:auto 36px 60px auto;padding:0;background:none}.dock .go{padding:0 28px}
-dialog{width:540px;height:fit-content;max-height:min(92dvh,900px);margin:auto;border-radius:24px}.top .bar{padding-top:10px}#toast{bottom:24px}}
+dialog{width:540px;height:fit-content;max-height:min(92dvh,900px);margin:auto;border-radius:24px}dialog.wide{width:min(1080px,94vw)}.wide .body{grid-template-columns:320px minmax(0,1fr);gap:44px;padding:28px 32px}.wide .body>:only-child{grid-column:1/-1}.scroll{margin-inline:0;padding:0}tbody th,tfoot th{max-width:170px}.top .bar{padding-top:10px}#toast{bottom:24px}}
 </style>
 </head>
 <body>
@@ -115,7 +126,7 @@ dialog{width:540px;height:fit-content;max-height:min(92dvh,900px);margin:auto;bo
     <h1 id="gname"></h1>
     <button id="invite">Invite</button>
     <details id="more"><summary aria-label="More options"><svg viewBox="0 0 24 24" style="stroke-width:3.5" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></summary>
-      <div class="menu"><button id="copy">Copy summary</button><button id="people">People</button><button id="setup">Group settings</button></div></details>
+      <div class="menu"><button id="report">Who owes whom</button><button id="copy">Copy summary</button><button id="people">People</button><button id="setup">Group settings</button></div></details>
   </div>
   <div class="me"><div id="standing"></div><button class="link" id="who"></button></div>
   <div class="dock"><button class="go" id="addExp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add expense</button></div>
@@ -174,6 +185,7 @@ function remember({ id, name, cur }) {
 }
 const name = id => members?.find(m => m.id === id)?.name || 'Someone';
 const mine = (id = gid, list = members) => { const me = store.get('me:' + id); return list?.some(m => m.id === me) ? me : ''; };
+const figure = n => (n / 100).toLocaleString(group()?.cur === 'INR' ? 'en-IN' : 'en', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const you = id => id === mine() ? 'You' : name(id);
 const symbol = () => new Intl.NumberFormat('en-IN', { style: 'currency', currency: CUR[group()?.cur] ? group().cur : 'INR' }).formatToParts(0).find(p => p.type === 'currency').value;
 const cash = (n, cur = group()?.cur) => { const c = CUR[cur] ? cur : 'INR'; return new Intl.NumberFormat(c === 'INR' ? 'en-IN' : undefined, { style: 'currency', currency: c, minimumFractionDigits: n % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(n / 100); };
@@ -226,6 +238,11 @@ function drawGroup() {
   $('addPay').hidden = members.length < 2;
   $('find').hidden = entries.length < 6 && !$('find').value;
   drawList();
+  // an open report follows changes other people make
+  if (draft?.t === 'report' || draft?.t === 'pair') {
+    const box = $('sheet'), at = [box.scrollTop, box.querySelector('.scroll')?.scrollLeft];
+    drawSheet(); box.scrollTop = at[0]; if (at[1]) box.querySelector('.scroll').scrollLeft = at[1];
+  }
 }
 function drawList() {
   const q = $('find').value.trim().toLowerCase(), me = mine();
@@ -286,7 +303,7 @@ const choose = (k, label, opts) => `<label class="f" for="f-${k}">${label}<selec
 const pick = (k, label) => `<fieldset><legend>${label}</legend><div class="pick">${members.map(m => `<label><input type="radio" name="${k}" data-k="${k}" id="${k}-${esc(m.id)}" value="${esc(m.id)}"${m.id === draft[k] ? ' checked' : ''}>${esc(you(m.id))}</label>`).join('')}</div></fieldset>`;
 const amount = () => `<div class="amt"><span aria-hidden="true">${esc(symbol())}</span><input id="f-amount" data-k="amount" value="${esc(draft.amount)}" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Amount"></div>`;
 const when = () => `<details class="date"${draft.dateOpen ? ' open' : ''}><summary class="link">Date: ${draft.date === today() ? 'today' : esc(day(draft.date) || 'today')}</summary><input id="f-date" data-k="date" type="date" value="${esc(draft.date)}" aria-label="Date"></details>`;
-const page = (title, top, body, end) => `<div class="top"><div class="bar"><button type="button" data-do="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="sheetTitle">${title}</h2></div>${top}</div><div class="body">${body}</div>${end}`;
+const page = (title, top, body, end, back = '', extra = '') => `<div class="top"><div class="bar"><button type="button" data-do="${back || 'close'}" aria-label="${back ? 'Back' : 'Close'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${back ? 'M15 5l-7 7 7 7' : 'M6 6l12 12M18 6L6 18'}"/></svg></button><h2 id="sheetTitle">${title}</h2>${extra}</div>${top}</div><div class="body">${body}</div>${end}`;
 const foot = (save, del) => `<div class="end"><p class="err" id="err" role="alert"></p><button class="go">${save}</button>${del ? `<button type="button" class="bad" data-do="delete">${del}</button>` : ''}</div>`;
 
 const sheets = {
@@ -343,6 +360,38 @@ const sheets = {
     },
     remove: drop
   },
+  report: {
+    html() {
+      const me = mine(), ids = members.map(m => m.id), { owed, net } = Money.ledger(entries), sum = (list, f) => list.reduce((a, x) => a + f(x), 0);
+      const yours = me && `<section><h2>You and each person</h2><ul>${ids.filter(i => i !== me).map(i => { const n = net(me, i); return `<li><button type="button" class="p" data-pair="${esc(me)} ${esc(i)}"><b>${esc(name(i))}</b><b class="num ${n > 0 ? 'out' : n < 0 ? 'in' : 'soft'}">${n ? (n > 0 ? 'You pay ' : 'Pays you ') + esc(cash(Math.abs(n))) : 'Settled'}</b><small>You owe ${figure(owed(me, i))}, ${esc(name(i))} owes you ${figure(owed(i, me))}</small></button></li>`; }).join('')}</ul></section>`;
+      const cell = (i, j) => { const n = owed(i, j); return i === j ? '<td class="self"></td>' : n ? `<td class="${i === me ? 'out' : j === me ? 'in' : ''}"><button type="button" data-pair="${esc(i)} ${esc(j)}" aria-label="${esc(you(i))} ${i === me ? 'owe' : 'owes'} ${esc(j === me ? 'you' : name(j))} ${esc(cash(n))}">${figure(n)}</button></td>` : '<td class="soft">–</td>'; };
+      const final = Money.debts(entries), circle = ids.some(i => ids.some(j => i !== j && net(i, j) > 0 && net(i, j) !== (final.find(d => d.from === i && d.to === j)?.amount || 0)));
+      const table = `<section><h2>Everyone</h2><p class="soft">Read across: the person on the left owes the person at the top. Tap an amount to see why.</p>${circle ? '<p class="soft" style="margin-top:8px">Settle up can show less than this, because debts that go round in a circle cancel out there.</p>' : ''}
+        <div class="scroll" tabindex="0" role="region" aria-label="Who owes whom, scrolls sideways"><table><thead><tr><th>Owes ↓<br>Gets →</th>${ids.map(j => `<th scope="col"><span>${esc(you(j))}</span></th>`).join('')}<th scope="col"><span>Total owes</span></th></tr></thead>
+        <tbody>${ids.map(i => `<tr><th scope="row">${esc(you(i))}</th>${ids.map(j => cell(i, j)).join('')}<td class="tot">${figure(sum(ids, j => i === j ? 0 : owed(i, j)))}</td></tr>`).join('')}</tbody>
+        <tfoot><tr><th scope="row">Total to get</th>${ids.map(j => `<td>${figure(sum(ids, i => i === j ? 0 : owed(i, j)))}</td>`).join('')}<td class="tot">${figure(sum(ids, i => sum(ids, j => i === j ? 0 : owed(i, j))))}</td></tr></tfoot></table></div></section>`;
+      return page('Who owes whom', `<p style="padding:6px 20px 18px">${esc(group().name)}, amounts in ${esc(group().cur)}</p>`, (yours || '') + table, '', '', '<button type="button" data-do="copy-report">Copy report</button>');
+    }
+  },
+  pair: {
+    html() {
+      // put the viewer first, otherwise whoever pays
+      const { net } = Money.ledger(entries), me = mine();
+      let [a, b] = draft.pair; if (b === me || (a !== me && net(a, b) < 0)) [a, b] = [b, a];
+      const A = you(a), B = name(b), toA = a === me ? 'you' : name(a), n = net(a, b), good = entries.filter(Money.valid), inOrder = (x, y) => String(x.date).localeCompare(String(y.date)) || (x.at || 0) - (y.at || 0);
+      const spent = (from, to) => good.filter(e => e.kind !== 'payment' && e.payer === to && e.parts[from] > 0).sort(inOrder);
+      const paid = good.filter(e => e.kind === 'payment' && ((e.payer === a && e.parts[b]) || (e.payer === b && e.parts[a]))).sort(inOrder);
+      const add = (list, f) => list.reduce((s, e) => s + f(e), 0), line = (t, v, c = '') => `<span class="${c}">${t}</span><span class="v ${c}">${v}</span>`, minus = v => v ? '−' + figure(v) : figure(0);
+      const rows = (from, to) => spent(from, to).map(e => line(`${esc(e.title)} <small class="soft">${esc(day(e.date))}</small>`, figure(e.parts[from]))).join('') || line('Nothing', figure(0), 'soft');
+      const ab = add(spent(a, b), e => e.parts[a]), ba = add(spent(b, a), e => e.parts[b]), pab = add(paid.filter(e => e.payer === a), e => e.amount), pba = add(paid.filter(e => e.payer === b), e => e.amount);
+      const owe = a === me ? 'owe' : 'owes', result = n > 0 ? `${A} ${a === me ? 'pay' : 'pays'} ${B}` : n < 0 ? `${B} pays ${toA}` : 'Settled up', big = cash(Math.abs(n));
+      return page(`${esc(A)} and ${esc(B)}`, `<div class="me" style="padding-block:10px 22px"><p>${esc(result)}</p><strong style="--n:${big.length}">${esc(big)}</strong></div>`, `<div class="calc">
+        <h3>${esc(A)} ${owe} ${esc(B)}</h3>${rows(a, b)}<h3>${esc(B)} owes ${esc(toA)}</h3>${rows(b, a)}
+        <h3>Payments between ${a === me ? 'you' : 'them'}</h3>${paid.map(e => line(`${esc(you(e.payer))} paid ${esc(e.payer === a ? B : toA)} <small class="soft">${esc(day(e.date))}</small>`, figure(e.amount))).join('') || line('None yet', figure(0), 'soft')}
+        <hr>${line(`${esc(A)} ${owe}`, figure(ab))}${line(`${esc(B)} owes ${esc(toA)}`, minus(ba))}${pab ? line(`${esc(A)} already paid`, minus(pab)) : ''}${pba ? line(`${esc(B)} already paid`, figure(pba)) : ''}
+        ${line(esc(result), esc(big), 'sum' + (n && a === me ? n > 0 ? ' out' : ' in' : ''))}</div>`, '', 'report');
+    }
+  },
   me: {
     html: () => page('Who are you?', '', `<div class="pick">${members.map(m => `<button type="button" class="quiet" data-me="${esc(m.id)}">${esc(m.name)}</button>`).join('')}</div><p class="soft">This is remembered on this device only. If your name is missing, add it under People.</p>`, '')
   },
@@ -392,8 +441,8 @@ async function drop() {
   await ref.delete();
   toast(e.kind === 'payment' ? 'Payment deleted.' : 'Expense deleted.', () => ref.set(data));
 }
-function open(d) { draft = d; saving = false; drawSheet(); if (!$('sheet').open) $('sheet').showModal(); $('sheet').scrollTop = 0; if (!d.old && !['people', 'me', 'settings'].includes(d.t)) $('sheet').querySelector('input')?.focus(); }
-function drawSheet() { $('sheet').innerHTML = `<form novalidate>${sheets[draft.t].html()}</form>`; sheets[draft.t].live?.(); }
+function open(d) { draft = d; saving = false; drawSheet(); if (!$('sheet').open) $('sheet').showModal(); $('sheet').scrollTop = 0; if (!d.old && !['people', 'me', 'settings', 'report', 'pair'].includes(d.t)) $('sheet').querySelector('input')?.focus(); }
+function drawSheet() { $('sheet').className = draft.t === 'report' ? 'wide' : ''; $('sheet').innerHTML = `<form novalidate>${sheets[draft.t].html()}</form>`; sheets[draft.t].live?.(); }
 function close() { draft = null; $('sheet').close(); }
 function openEntry(e) {
   const base = { id: e?.id || uid(), old: !!e, gid, at: e?.at, date: e?.date || today(), dated: !!e, amount: e ? plain(e.amount) : '' };
@@ -435,6 +484,9 @@ $('sheet').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.dataset.do === 'close') close();
   if (b.dataset.do === 'delete') run(() => sheets[draft.t].remove());
+  if (b.dataset.pair) return open({ t: 'pair', pair: b.dataset.pair.split(' '), from: [$('sheet').scrollTop, $('sheet').querySelector('.scroll').scrollLeft] });
+  if (b.dataset.do === 'report') { const at = draft.from; open({ t: 'report' }); $('sheet').scrollTop = at[0]; $('sheet').querySelector('.scroll').scrollLeft = at[1]; return; }
+  if (b.dataset.do === 'copy-report') return copyReport(b);
   if (b.dataset.me) { store.set('me:' + gid, b.dataset.me); close(); drawGroup(); return; }
   if (b.dataset.drop) { draft.drop[b.dataset.drop] = !draft.drop[b.dataset.drop]; drawSheet(); }
 });
@@ -454,13 +506,20 @@ $('pays').onclick = async ev => {
   if (await attempt(() => ref.set({ kind: 'payment', payer: from, amount: +n, parts: { [to]: +n }, date: today(), at: Date.now() }))) toast(`${name(from)} paid ${name(to)} ${cash(+n)}.`, () => ref.delete());
   else b.disabled = false;
 };
+$('report').onclick = inGroup(() => open({ t: 'report' }));
+async function copyReport(b) {
+  const ids = members.map(m => m.id), { owed } = Money.ledger(entries), final = Money.debts(entries);
+  const lines = ids.flatMap(i => ids.filter(j => i !== j && owed(i, j)).map(j => `${name(i)} owes ${name(j)} ${cash(owed(i, j))}`));
+  const text = [`${group().name}: who owes whom`, '', ...lines, ...lines.length ? ['', 'To settle up, after subtracting what people owe each other:'] : [], ...final.length ? final.map(d => `${name(d.from)} pays ${name(d.to)} ${cash(d.amount)}`) : ['Everyone is settled up.']].join('\n');
+  try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy report', 2500); } catch { byHand('Copy this report', text); }
+}
 $('who').onclick = inGroup(() => open({ t: 'me' }));
 addEventListener('click', ev => { if (!ev.target.closest('#more summary')) $('more').open = false; });
 addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('more').open) { $('more').open = false; $('more').firstElementChild.focus(); } });
 $('find').oninput = drawList;
 function byHand(title, text) {
   $('sheet').innerHTML = `<form>${page(title, '', `<textarea id="summary" rows="10" readonly aria-labelledby="sheetTitle">${esc(text)}</textarea>`, '')}</form>`;
-  $('sheet').showModal(); $('summary').select();
+  $('sheet').className = ''; if (!$('sheet').open) $('sheet').showModal(); $('summary').select();
 }
 $('invite').onclick = inGroup(async () => {
   const url = location.href;

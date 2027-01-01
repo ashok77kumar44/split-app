@@ -1,5 +1,5 @@
 const test=require('node:test'),a=require('node:assert/strict');
-const {parse,equal,byShares,balances,debts}=require('../money.js');
+const {parse,equal,byShares,balances,debts,ledger}=require('../money.js');
 const sum=o=>Object.values(o).reduce((x,y)=>x+y,0);
 test('parse reads amounts into whole paise',()=>{
   a.equal(parse('1,200.50'),120050);a.equal(parse('0.1'),10);a.equal(parse('₹ 99'),9900);a.equal(parse('19.99'),1999);
@@ -45,5 +45,20 @@ test('the payments always clear every balance',()=>{
     const d=debts(x),after=x.concat(d.map(q=>pay(q.from,q.to,q.amount)));
     a.ok(d.every(q=>q.amount>0&&q.from!==q.to));
     a.ok(Object.values(balances(ids,after)).every(v=>v===0));a.deepEqual(debts(after),[]);
+  }
+});
+test('report keeps both directions and their difference',()=>{
+  const x=[E('d',7400,equal(7400,['d','a','k','l','c'])),E('a',3500,equal(3500,['d','a','k','l','t','n','c']))];
+  let l=ledger(x);a.deepEqual([l.owed('a','d'),l.owed('d','a'),l.net('a','d'),l.net('d','a')],[1480,500,980,-980]);
+  l=ledger([...x,pay('a','d',500)]);a.deepEqual([l.owed('a','d'),l.owed('d','a'),l.net('a','d')],[980,500,480]);
+  l=ledger([...x,pay('a','d',980)]);a.deepEqual([l.owed('a','d'),l.owed('d','a'),l.net('a','d')],[0,0,0]);
+  l=ledger([...x,pay('a','d',2000)]);a.deepEqual([l.owed('a','d'),l.owed('d','a'),l.net('a','d')],[0,1020,-1020]);
+});
+test('report always agrees with the balances',()=>{
+  for(let r=0;r<300;r++){
+    const ids=[...'abcdef'].slice(0,2+r%5),x=[],pick=()=>ids[Math.floor(Math.random()*ids.length)];
+    for(let i=0;i<10;i++){const n=1+Math.floor(Math.random()*1e5),p=pick(),q=pick();x.push(i%3===2&&p!==q?pay(p,q,n):E(p,n,equal(n,ids)))}
+    const l=ledger(x),b=balances(ids,x);
+    for(const i of ids){a.equal(ids.reduce((s,j)=>s+(i===j?0:l.net(j,i)),0),b[i]);for(const j of ids)if(i!==j){a.ok(l.owed(i,j)>=0);a.equal(l.owed(i,j)-l.owed(j,i),l.net(i,j))}}
   }
 });

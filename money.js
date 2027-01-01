@@ -76,6 +76,24 @@ const Money = (() => {
     return Object.keys(owes).flatMap(from => Object.keys(owes[from]).map(to => ({ from, to, amount: owes[from][to] })));
   }
 
-  return { parse, equal, byShares, valid, balances, debts, total };
+  // What each person still owes each other person, before the two directions are subtracted.
+  // owed(a, b) - owed(b, a) is always the true difference between them.
+  function ledger(entries) {
+    const spent = {}, paid = {};
+    const get = (o, a, b) => o[a]?.[b] || 0;
+    for (const e of entries.filter(valid)) for (const id in e.parts) {
+      if (id === e.payer || !e.parts[id]) continue;
+      const [o, a, b] = e.kind === 'payment' ? [paid, e.payer, id] : [spent, id, e.payer];
+      (o[a] ??= {})[b] = get(o, a, b) + e.parts[id];
+    }
+    const net = (a, b) => get(spent, a, b) - get(paid, a, b) - get(spent, b, a) + get(paid, b, a);
+    const owed = (a, b) => {
+      if (!net(a, b) && (get(paid, a, b) || get(paid, b, a))) return 0; // paid up: nothing left either way
+      return Math.max(0, get(spent, a, b) - get(paid, a, b)) + Math.max(0, get(paid, b, a) - get(spent, b, a));
+    };
+    return { owed, net };
+  }
+
+  return { parse, equal, byShares, valid, balances, debts, ledger, total };
 })();
 if (typeof module !== 'undefined') module.exports = Money;
